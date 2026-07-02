@@ -34,46 +34,6 @@ users = db_new["users"]
 login_users = db['users']
 
 
-@app.route('/validate', methods=['GET','POST'])
-def validate():
-    count = users.count_documents({})
-
-    print("total login users :", count)
-
-    if count == 0:
-
-
-        return jsonify({
-            "message": "no records ",
-            "timestamp": datetime.now(timezone.utc),
-            "inserted_id": str(result.inserted_id)
-        })
-
-
-
-    data_user = request.args.to_dict()
-
-    new_user = data_user.get("username")
-    Password =data_user.get("Password")
-    len = users.count_documents({"username":new_user,
-                                 "Password":Password })
-  
-    if(len>0):
-        return jsonify({
-                        "message": "validation successful",
-                        "timestamp": datetime.now(timezone.utc),
-
-                    })
-
-
-    return jsonify({
-                    "message": "wrong username or password",
-                    "timestamp": datetime.now(timezone.utc),
-
-                })
-
-    
-
 
 
 
