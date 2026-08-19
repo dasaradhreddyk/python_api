@@ -195,22 +195,57 @@ def get_recent_count():
 
         # ------------------ DAY BASED ------------------
         elif count_type == 'day':
-            for i in range(7):  # last 7 days (you can change)
-                start = end - timedelta(days=1)
+             end = datetime.now(timezone.utc)
+            start = end - timedelta(days=7)
 
-                query = {
-                    "_id": {
-                        "$gte": ObjectId.from_datetime(start),
-                        "$lt": ObjectId.from_datetime(end)
+            pipeline = [
+                {
+                    "$match": {
+                        "_id": {
+                            "$gte": ObjectId.from_datetime(start),
+                            "$lt": ObjectId.from_datetime(end)
+                        }
                     }
+                },
+                {
+                    "$project": {
+                        "day": {
+                            "$dateTrunc": {
+                                "date": {"$toDate": "$_id"},
+                                "unit": "day"
+                            }
+                        }
+                    }
+                },
+                {
+                    "$group": {
+                        "_id": "$day",
+                        "count": {"$sum": 1}
+                    }
+                },
+                {
+                    "$sort": {"_id": 1}
                 }
-
-                count = collection.count_documents(query)
-
-                time_labels.append(start.strftime("%Y-%m-%d"))
-                num_access.append(count)
-
-                end = start
+            ]
+            results = list(collection.aggregate(pipeline))
+            
+            count_by_day = {
+                item["_id"].strftime("%Y-%m-%d"): item["count"]
+                for item in results
+            }
+        
+            time_labels = []
+            num_access = []
+        
+            current = start
+        
+            for _ in range(7):
+                day = current.strftime("%Y-%m-%d")
+        
+                time_labels.append(day)
+                num_access.append(count_by_day.get(day, 0))
+        
+                current += timedelta(days=1)
 
         else:
             return jsonify({"error": "Invalid type. Use 'hour' or 'day'"}), 400
